@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotina da Frida 🐹</title>
+  <style>
+    :root {
+      --bg: #fdf8f3;
+      --surface: #ffffff;
+      --surface-soft: #f7efe6;
+      --primary: #d97724;
+      --primary-dark: #b85d12;
+      --accent: #3d8b5e;
+      --accent-soft: #e6f4ec;
+      --text: #2c221e;
+      --text-muted: #6e5d54;
+      --border: #eadcd0;
+      --shadow: 0 6px 18px rgba(44, 34, 30, 0.07);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #f3a65b 0%, #d97724 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+
+    .week-badge {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #ffffff;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .reset-info {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .btn-reset {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .days-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: border-color 0.25s, transform 0.15s;
+    }
+
+    .day-card.today {
+      border-color: var(--primary);
+    }
+
+    .day-card.completed {
+      border-color: var(--accent);
+      background: #fcfefd;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 16px;
+      cursor: pointer;
+      user-select: none;
+      gap: 12px;
+    }
+
+    .day-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .food-emoji {
+      font-size: 1.65rem;
+      width: 42px;
+      height: 42px;
+      background: var(--surface-soft);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .day-card.completed .food-emoji {
+      background: var(--accent-soft);
+    }
+
+    .day-info {
+      min-width: 0;
+    }
+
+    .day-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .day-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .today-tag {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .food-summary {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .day-card.completed .food-summary {
+      text-decoration: line-through;
+      opacity: 0.72;
+    }
+
+    .day-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .check-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #cbb9ac;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      color: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .check-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .day-card.completed .check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .chevron {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      transition: transform 0.25s ease;
+    }
+
+    .day-card.expanded .chevron {
+      transform: rotate(180deg);
+    }
+
+    .day-details {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.32s ease;
+      background: var(--surface-soft);
+      border-top: 0 solid var(--border);
+    }
+
+    .day-card.expanded .day-details {
+      max-height: 500px;
+      border-top-width: 1px;
+    }
+
+    .details-inner {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .detail-block h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+    }
+
+    .detail-block p {
+      font-size: 0.9rem;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .subs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .sub-chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>Rotina da Frida 🐹</h1>
+          <p class="subtitle">Alimentação semanal • Hamster Sírio</p>
+        </div>
+        <span class="week-badge" id="weekLabel">Semana atual</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-info">
+          <span>Progresso da semana</span>
+          <span id="progressText">0 de 7 dias</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <span class="reset-info">🔄 Reinicia automaticamente todo domingo</span>
+      <button class="btn-reset" id="manualResetBtn" type="button">Reiniciar semana</button>
+    </div>
+
+    <main class="days-list" id="daysList"></main>
+
+    <footer>
+      Toque em qualquer dia para ver o modo de preparo e substituições seguras.<br />
+      Mantenha sempre ração extrusada/mix de qualidade e água fresca disponíveis.
+    </footer>
+  </div>
+
+  <script>
+    const SCHEDULE = [
+      {
+        dayIndex: 0,
+        dayName: "Domingo",
+        emoji: "🥚",
+        food: "1 cubinho de ovo cozido ou frango (sem sal/óleo)",
+        prep: "Cozinhe bem o ovo (gema e clara firmes) ou o peito de frango apenas em água, sem sal, alho, cebola, azeite ou temperos. Espere esfriar totalmente e corte um cubo pequeno (cerca de 1 cm). Retire sobras após algumas horas para não estragar.",
+        substitutes: [
+          "Tenébrio desidratado (1 a 2 unidades)",
+          "Tofu natural cozido sem tempero",
+          "Queijo ricota sem sal (pedacinho mínimo)"
+        ]
+      },
+      {
+        dayIndex: 1,
+        dayName: "Segunda-feira",
+        emoji: "🥣",
+        food: "Só ração",
+        prep: "Reponha a ração base (extrusada específica para hamsters ou mix equilibrado de sementes) garantindo que o potinho esteja limpo e seco. Aproveite para trocar a água do bebedouro.",
+        substitutes: [
+          "Ração extrusada + mix de sementes",
+          "1 semente de abóbora sem sal (petisco)",
+          "Flor de camomila ou hibisco desidratado"
+        ]
+      },
+      {
+        dayIndex: 2,
+        dayName: "Terça-feira",
+        emoji: "🥒",
+        food: "1 cubinho de pepino (sem sementes e seco)",
+        prep: "Lave bem o pepino, descasque se não for orgânico, remova o miolo com sementes e seque com papel-toalha para evitar excesso de água (que pode causar diarreia). Corte um cubinho pequeno em temperatura ambiente.",
+        substitutes: [
+          "1 cubinho de abobrinha crua",
+          "1 pedacinho de chuchu cru ou cozido",
+          "1 folhinha pequena de chicória ou rúcula"
+        ]
+      },
+      {
+        dayIndex: 3,
+        dayName: "Quarta-feira",
+        emoji: "🥕",
+        food: "1 cubinho de cenoura crua",
+        prep: "Lave e raspe ou descasque a cenoura crua. Corte um cubo pequeno (aprox. 1 cm). Por ser mais firme, ajuda no desgaste natural dos dentes, mas deve ser dada em pequena quantidade por conter açúcares naturais.",
+        substitutes: [
+          "1 florete minúsculo de brócolis cru",
+          "1 pedacinho de couve-flor crua",
+          "1 cubinho de abóbora cabotiá cozida"
+        ]
+      },
+      {
+        dayIndex: 4,
+        dayName: "Quinta-feira",
+        emoji: "🥣",
+        food: "Só ração",
+        prep: "Dia de descanso digestivo de alimentos frescos. Verifique se há comida estocada em excesso na casinha ou ninho para evitar mofo e complete o comedouro com a ração habitual.",
+        substitutes: [
+          "Ração extrusada + mix de sementes",
+          "1 grão de ervilha seca ou flocos de aveia",
+          "1 pedacinho de biscoito próprio para roedores"
+        ]
+      },
+      {
+        dayIndex: 5,
+        dayName: "Sexta-feira",
+        emoji: "🥒",
+        food: "1 cubinho de pepino (sem sementes e seco)",
+        prep: "Repita o preparo seguro: higienize bem, retire todas as sementes do centro e seque bem com papel-toalha antes de servir em temperatura ambiente.",
+        substitutes: [
+          "1 pedaço pequeno de pimentão verde/amarelo",
+          "1 cubinho de vagem crua",
+          "1 folha pequena de espinafre bem lavada"
+        ]
+      },
+      {
+        dayIndex: 6,
+        dayName: "Sábado",
+        emoji: "🍌",
+        food: "1 pedacinho minúsculo de banana",
+        prep: "Corte uma fatia bem fina e depois divida em um pedacinho minúsculo (do tamanho de uma unha). Frutas têm alto teor de açúcar, então ofereça apenas como agrado semanal e retire caso ela não coma na hora.",
+        substitutes: [
+          "1 pedacinho de maçã (sem sementes)",
+          "1 pedacinho de pera (
